@@ -2,9 +2,9 @@
 #include <stdexcept>
 #include <iostream>
 
-namespace BTopo {
+namespace IO {
 
-void printGraph(const CompressedGraph& graph) {
+void printGraph(const Graph::CondensationGraph& graph) {
     (void)graph;
     bool k=true;//关于抛错的代码暂时没有完成，暂设一个k用以隔开throw...
     int n=graph.vertexCount();
@@ -33,7 +33,7 @@ void printGraph(const CompressedGraph& graph) {
     else
     {
         std::cout<<"list = []"<<'\n'<<"h = [";
-            for(intgit i=0;i<n;i++)std::cout<<"0, ";
+            for(int i=0;i<n;i++)std::cout<<"0, ";
             std::cout<<"0]\n";
         for(int i=0;i<n;i++)std::cout<<"顶点 "<<i<<": "<<'\n';
     }
@@ -42,7 +42,7 @@ void printGraph(const CompressedGraph& graph) {
     else{throw std::runtime_error("未输入？");}
 }
 
-void printResult(const TopoResult& result) {
+void printResult(const Topo::TopoResult& result) {
     (void)result;
     if(result.success==true)
     {
