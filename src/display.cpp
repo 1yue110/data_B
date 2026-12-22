@@ -18,19 +18,30 @@ void printGraph(const CompressedGraph& graph) {
     if(k)
     {
     std::cout<<"n = "<<n<<", m = "<<m<<'\n';
-    std::cout<<"list = [";
+    if(n==0){
+        std::cout<<"list = []\nh = [0]\n";
+    }
+    else{
+    if(m!=0)
+    {std::cout<<"list = [";
     for(int i=0;i<l.size()-1;i++)std::cout<<l[i]<<", ";std::cout<<l[l.size()-1]<<']'<<'\n';
     std::cout<<"h = [";for(int i=0;i<h.size()-1;i++)std::cout<<h[i]<<", ";std::cout<<h[h.size()-1]<<']'<<'\n';
-    std::cout<<"顶点:";
-    for(int i=0;i<n-1;i++)
+    for(int i=0;i<n;i++)
     {
-        std::cout<<i<<": ";
-        for(int j=h[i];j<h[i+1]-1;j++)std::cout<<l[j]<<", ";
-        std::cout<<l[h[i+1]-1]<<'\n'<<"   ";
+        std::cout<<"顶点 "<<i<<": ";
+        if(h[i+1]-h[i]>0)
+        {for(int j=h[i];j<h[i+1];j++)std::cout<<l[j]<<" ";std::cout<<'\n';}
+        else std::cout<<'\n';
     }
-    std::cout<<n-1<<": ";
-        for(int i=h[n-1];i<l.size();i++)std::cout<<l[i]<<", ";
-        std::cout<<l[l.size()-1]<<'\n';
+    }
+    else
+    {
+        std::cout<<"list = []"<<'\n'<<"h = [";
+            for(int i=0;i<n;i++)std::cout<<"0, ";
+            std::cout<<"0]\n";
+        for(int i=0;i<n;i++)std::cout<<"顶点 "<<i<<": "<<'\n';
+    }
+    }
 }
     else{throw std::runtime_error("TODO(成员C): printGraph 尚未实现");}
 }
@@ -39,6 +50,7 @@ void printResult(const TopoResult& result) {
     (void)result;
     if(result.success==true)
     {
+        std::cout<<"拓扑序列: ";
         for(int i=0;i<result.order.size();i++)std::cout<<result.order[i]<<' ';
         std::cout<<'\n';
     }
