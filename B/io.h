@@ -3,6 +3,7 @@
 #include "graph.h"
 #include "topo.h"
 
+#include<iostream>
 #include<string>
 #include<utility>
 #include<vector>
