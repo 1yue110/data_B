@@ -9,47 +9,51 @@
 #include <string>
 
 namespace {
-    std::string trim(std::string text) {
-        const std::string::size_type first = text.find_first_not_of(" \t\r\n");
-        if (first == std::string::npos) {
-            return "";
-        }
-        const std::string::size_type last = text.find_last_not_of(" \t\r\n");
-        return text.substr(first, last - first + 1);
+    std::string trim(std::string text) //去掉字符串首尾空白
+    {
+        const std::string::size_type first=text.find_first_not_of("\t\r\n");   //第一个非空下标
+        if (first==std::string::npos)
+        {
+            return"";
+        }    
+        const std::string::size_type last=text.find_last_not_of("\t\r\n");
+        return text.substr(first,last-first+1);
     }
-
-    bool readLine(std::string& line) {
-        if (!std::getline(std::cin, line)) {
+    bool readLine(std::string& line)  //读一行
+    {
+        if(!std::getline(std::cin,line))
+        {
             return false;
         }
-        if (!line.empty() && line.back() == '\r') {
+        if(!line.empty()&&line.back()=='\r') //去结尾\r
+        {
             line.pop_back();
         }
         return true;
     }
-
-    void showMenu() {
-        std::cout << "\n========== 基于紧缩邻接表的拓扑排序 ==========\n"
-                  << "  1. 从控制台输入图\n"
-                  << "  2. 从文件读取图\n"
-                  << "  3. 随机生成图\n"
-                  << "  4. 显示紧缩邻接表\n"
-                  << "  5. 拓扑排序并输出结果\n"
-                  << "  0. 退出\n"
-                  << "==============================================\n"
-                  << "请输入菜单编号: ";
+    void showMenu()
+    {
+        std::cout<< "\n========== 基于紧缩邻接表的拓扑排序 ==========\n"
+                 << "  1. 从控制台输入图\n"
+                 << "  2. 从文件读取图\n"
+                 << "  3. 随机生成图\n"
+                 << "  4. 显示紧缩邻接表\n"
+                 << "  5. 拓扑排序并输出结果\n"
+                 << "  0. 退出\n"
+                 << "==============================================\n"
+                 << "请输入菜单编号: ";
     }
 }
 
 int main() {
     Graph::CondensationGraph graph;
-    bool hasGraph = false;
-    bool skipNextBlankMenuLine = false;
-
-    auto installGraph = [&](const IO::GraphInput& input) {
-        graph = Graph::CondensationGraph::FromEdge(input.n, input.edges);
-        hasGraph = true;
-        std::cout << "\n建图成功。\n";
+    bool hasGraph=false;
+    bool skipNextBlankMenuLine=false;
+    auto installGraph=[&](const IO::GraphInput& input)
+    {
+        graph=Graph::CondensationGraph::FromEdge(input.n,input.edges);
+        hasGraph=true;
+        std::cout <<"\n建图成功。\n";
         IO::printGraph(graph);
     };
 
