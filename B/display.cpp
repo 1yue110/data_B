@@ -55,28 +55,24 @@ void printResult(const Topo::TopoResult& result) {
 }
 
     bool writeDot(const Graph::CondensationGraph& graph , const std::string& path){
-        std::ofstream out("data_B.B.dotfile");
+        std::ofstream out(path);
+        if(!out)return false;
         
-        const int& c=graph.vertexCount();
+        const int c=graph.vertexCount();
         const auto& list =graph.list();
         const auto& h = graph.h();
 
-        if(!out)return false;
-
-            out<<"diagram G {\n";
+            out<<"digraph G {\n";
             out<<"node [shape=circle];\n";
             out<<"edge [color=orange];\n";
-            out<<"rankdir = LB;\n";
+            out<<"rankdir = LR;\n";
+
             for(int i=0;i<c;i++)
             {
-                if(i==c-1)
-                {
-                    for(int j=h[i];j<=h[i+1];j++)
-                {
-                    out<<i<<" -> "<<list[j]<<";\n";
+                if(h[i]==h[i+1]){
+                    out<<i<<";\n";
+                    continue;
                 }
-                }
-                else{
                 for(int j=h[i];j<h[i+1];j++)
                 {
                     out<<i<<" -> "<<list[j]<<";\n";
@@ -85,7 +81,6 @@ void printResult(const Topo::TopoResult& result) {
 
             out<<"}\n";
             return static_cast<bool>(out);
-        }
     }
 
 } // namespace BTopo
