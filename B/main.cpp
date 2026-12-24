@@ -48,153 +48,140 @@ namespace {
 int main() {
     Graph::CondensationGraph graph;
     bool hasGraph=false;
-    bool skipNextBlankMenuLine=false;
-    auto installGraph=[&](const IO::GraphInput& input)
+    auto installGraph=[&](const IO::GraphInput& input)      //用匿名函数根据图参数建图
     {
-        graph=Graph::CondensationGraph::FromEdge(input.n,input.edges);
-        hasGraph=true;
+        graph=Graph::CondensationGraph::FromEdge(input.n,input.edges); //写入外层graph
+        hasGraph=true;                                                  //标记已建图
         std::cout <<"\n建图成功。\n";
-        IO::printGraph(graph);
+        IO::printGraph(graph);                                  //打印
     };
-
-    for (;;) {
-        if (hasGraph) {
-            std::cout << "\n当前图: n = " << graph.vertexCount()
-                      << ", m = " << graph.edgeCount() << '\n';
-        } else {
-            std::cout << "\n当前还没有载入图。\n";
+    for(;;)
+    {
+        if(hasGraph){
+            std::cout <<"\n当前图: n = "<<graph.vertexCount()   //有图就显示点数和边数
+                      <<", m="<<graph.edgeCount()<<'\n';
+        }else{
+            std::cout <<"\n当前还没有载入图。\n";
         }
         showMenu();
-
         std::string line;
-        if (!readLine(line)) {
-            std::cout << "\n输入结束，程序退出。\n";
+        if(!readLine(line))
+        {
+            std::cout<<"\n输入结束，程序退出。\n";
             break;
         }
-
-        if (skipNextBlankMenuLine) {
-            skipNextBlankMenuLine = false;
-            if (trim(line).empty()) {
-                continue;
-            }
-        }
-
-        std::istringstream choiceStream(line);
-        int choice = -1;
-        char extra = '\0';
-        if (!(choiceStream >> choice) || (choiceStream >> extra)) {
-            std::cout << "无效的菜单编号，请输入一个整数。\n";
+        std::istringstream choiceStream(line);      //字符串输入流
+        int choice=-1;
+        char extra='\0';
+        if(!(choiceStream >> choice)||(choiceStream >> extra)) //没读入数或读入其他字符，避免影响缓冲区
+        {
+            std::cout<<"无效的菜单编号，请输入一个整数。\n";
             continue;
         }
-
-        try {
-            switch (choice) {
+        try{
+            switch (choice)
+            {
                 case 0:
                     std::cout << "程序已退出。\n";
                     return 0;
-
-                case 1: {
+                case 1://控制台输入
+                {
                     IO::GraphInput input;
-                    try {
-                        input = IO::readfrompowershall();
-                    } catch (const std::exception& e) {
-                        std::cout << "操作失败：" << e.what() << '\n';
-                        if (!std::cin) {
-                            std::cin.clear();
-                            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                    try{
+                        input=IO::readfrompowershall();
+                    }catch(const std::exception& e) {//若出问题则捕获
+                        std::cout<<"操作失败："<<e.what()<<'\n';
+                        if (!std::cin){//若cin有问题
+                            std::cin.clear();//清cin状态
+                            std::cin.ignore(std::numeric_limits<std::streamsize>::max(),'\n');//清缓冲区
                         }
-                        skipNextBlankMenuLine = true;
                         break;
                     }
-                    // readfrompowershall 用 >> 读完最后一条边后会留下行尾，
-                    // 这里把它清掉，下一次 getline 才能正确读取菜单编号。
-                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(),'\n');//清行尾'\n'
                     installGraph(input);
                     break;
                 }
-
-                case 2: {
-                    std::cout << "请输入图数据文件路径: ";
+                case 2://文件读入
+                {
+                    std::cout<<"请输入图数据文件路径:";
                     std::string path;
-                    if (!readLine(path)) {
-                        std::cout << "\n输入结束，程序退出。\n";
+                    if(!readLine(path)){
+                        std::cout <<"\n输入结束，程序退出\n";
                         return 0;
                     }
-                    path = trim(path);
-                    if (path.empty()) {
-                        std::cout << "已取消文件读取。\n";
+                    path=trim(path);//去空格
+                    if(path.empty()){
+                        std::cout<<"已取消文件读取\n";//空路径视为取消
                         break;
                     }
-                    const IO::GraphInput input = IO::readfromfile(path);
+                    const IO::GraphInput input=IO::readfromfile(path);
                     installGraph(input);
                     break;
                 }
-
-                case 3: {
-                    std::cout << "请输入 n m flag（flag=1 生成无环图，flag=0 生成可含环图）: ";
+                case 3://随机生成图
+                {
+                    std::cout<< "请输入 n m flag(flag=1 生成无环图,flag=0 生成可含环图):";
                     std::string params;
-                    if (!readLine(params)) {
+                    if (!readLine(params)){
                         std::cout << "\n输入结束，程序退出。\n";
                         return 0;
                     }
                     std::istringstream p(params);
-                    int n = 0;
-                    int m = 0;
-                    int flag = 0;
-                    char extraParam = '\0';
-                    if (!(p >> n >> m >> flag) || (p >> extraParam)
-                        || (flag != 0 && flag != 1)) {
-                        std::cout << "输入格式错误：请输入三个整数 n m flag，且 flag 只能是 0 或 1。\n";
+                    int n=0,m=0,flag=0;
+                    char extraParam='\0';
+                    if(!(p>>n>>m>>flag)||(p>>extraParam)||(flag!=0&&flag!=1))//用字符串输入流解析三个整数
+                    {
+                        std::cout<<"输入格式错误:请输入三个整数n m flag,且 flag 只能是 0 或 1。\n";
                         break;
                     }
                     IO::GraphInput input;
-                    if (n == 0) {
-                        // 原来的 randomGraph 在 n=0 时会构造非法随机分布；
-                        // main 这里直接处理空图，避免触发该问题。
-                        if (m != 0) {
-                            std::cout << "n = 0 时只能输入 m = 0。\n";
+                    if(n==0)
+                    {
+                        if(m!=0){
+                            std::cout<<"n=0时只能输入m=0。\n";
                             break;
                         }
-                        input.n = 0;
-                    } else {
-                        if (n > 46340) {
-                            std::cout << "n 过大，请输入不超过 46340 的顶点数。\n";
+                        input.n=0;
+                    }else{
+                        if(n>46340){
+                            std::cout<<"n 过大，请输入不超过 46340 的顶点数。\n";//防止n*n溢出邻接矩阵int n*n
                             break;
                         }
-                        input = IO::randomGraph(n, m, flag != 0);
+                        input=IO::randomGraph(n,m,flag!=0);
                     }
                     installGraph(input);
                     break;
                 }
-
-                case 4:
-                    if (!hasGraph) {
-                        std::cout << "当前还没有图，请先选择 1、2 或 3 载入图。\n";
+                case 4://显示紧缩邻接表
+                    if(!hasGraph){
+                        std::cout<<"当前还没有图，请先选择 1、2 或 3 载入图。\n";
                         break;
                     }
                     IO::printGraph(graph);
                     break;
-
-                case 5: {
-                    if (!hasGraph) {
-                        std::cout << "当前还没有图，请先选择 1、2 或 3 载入图。\n";
+                case 5://拓扑排序并输出结果
+                {
+                    if(!hasGraph)
+                    {
+                        std::cout<<"当前还没有图，请先选择 1、2 或 3 载入图。\n";
                         break;
                     }
-                    const Topo::TopoResult result = Topo::TopoSort(graph);
-                    if (result.success) {
+                    const Topo::TopoResult result=Topo::TopoSort(graph);
+                    if(result.success)
+                    {
                         IO::printResult(result);
-                    } else {
-                        std::cout << "图中存在环，不存在拓扑序列。\n";
+                    }else{
+                        std::cout<<"图中存在环，不存在拓扑序列。\n";
                     }
                     break;
                 }
-
                 default:
-                    std::cout << "没有这个菜单编号，请重新选择。\n";
+                    std::cout<<"没有这个菜单编号，请重新选择。\n";
                     break;
             }
-        } catch (const std::exception& e) {
-            std::cout << "操作失败：" << e.what() << '\n';
+        }catch(const std::exception& e)
+        {
+            std::cout<<"操作失败："<<e.what()<<'\n';
         }
     }
 
