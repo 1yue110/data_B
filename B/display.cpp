@@ -1,6 +1,7 @@
-#include "io.h"
 #include <stdexcept>
 #include <iostream>
+#include"io.h"
+#include"fstream"
 
 namespace IO {
 
@@ -52,5 +53,39 @@ void printResult(const Topo::TopoResult& result) {
     }
     else{throw std::runtime_error("图中存在环，不存在拓扑序列");}
 }
+
+    bool writeDot(const Graph::CondensationGraph& graph , const std::string& path){
+        std::ofstream out("data_B.B.dotfile");
+        
+        const int& c=graph.vertexCount();
+        const auto& list =graph.list();
+        const auto& h = graph.h();
+
+        if(!out)return false;
+
+            out<<"diagram G {\n";
+            out<<"node [shape=circle];\n";
+            out<<"edge [color=orange];\n";
+            out<<"rankdir = LB;\n";
+            for(int i=0;i<c;i++)
+            {
+                if(i==c-1)
+                {
+                    for(int j=h[i];j<=h[i+1];j++)
+                {
+                    out<<i<<" -> "<<list[j]<<";\n";
+                }
+                }
+                else{
+                for(int j=h[i];j<h[i+1];j++)
+                {
+                    out<<i<<" -> "<<list[j]<<";\n";
+                }
+            }
+
+            out<<"}\n";
+            return static_cast<bool>(out);
+        }
+    }
 
 } // namespace BTopo
