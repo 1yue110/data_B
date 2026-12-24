@@ -63,9 +63,11 @@ void printResult(const Topo::TopoResult& result) {
         const auto& h = graph.h();
 
             out<<"digraph G {\n";
-            out<<"node [shape=circle];\n";
+            out<<"node [shape=point,width=0.1,height=0.1,color=purple];\n";
             out<<"edge [color=orange];\n";
             out<<"rankdir = LR;\n";
+
+            for(int i=0;i<c;i++){out<<i<<" [xlabel=\""<<i<<"\"];\n";}
 
             for(int i=0;i<c;i++)
             {
