@@ -1,7 +1,9 @@
 #include "graph.h"
 #include "io.h"
 #include "topo.h"
-
+#ifdef _WIN32
+#include <windows.h>
+#endif
 #include <exception>
 #include <iostream>
 #include <limits>
@@ -11,12 +13,12 @@
 namespace {
     std::string trim(std::string text) //去掉字符串首尾空白
     {
-        const std::string::size_type first=text.find_first_not_of("\t\r\n");   //第一个非空下标
+        const std::string::size_type first=text.find_first_not_of(" \t\r\n");   //第一个非空下标
         if (first==std::string::npos)
         {
             return"";
         }    
-        const std::string::size_type last=text.find_last_not_of("\t\r\n");
+        const std::string::size_type last=text.find_last_not_of(" \t\r\n");
         return text.substr(first,last-first+1);
     }
     bool readLine(std::string& line)  //读一行
@@ -46,14 +48,16 @@ namespace {
 }
 
 int main() {
+    #ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+    #endif
     Graph::CondensationGraph graph;
     bool hasGraph=false;
     auto installGraph=[&](const IO::GraphInput& input)      //用匿名函数根据图参数建图
     {
         graph=Graph::CondensationGraph::FromEdge(input.n,input.edges); //写入外层graph
         hasGraph=true;                                                  //标记已建图
-        std::cout <<"\n建图成功。\n";
-        IO::printGraph(graph);                                  //打印
     };
     for(;;)
     {
