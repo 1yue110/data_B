@@ -41,10 +41,11 @@ namespace {
                  << "  3. 随机生成图\n"
                  << "  4. 显示紧缩邻接表\n"
                  << "  5. 拓扑排序并输出结果\n"
-                 << "  6. 导出 DOT 文件（用 Graphviz 查看图形）\n"
-                 << "  7. 判断拓扑排序是否唯一\n"
-                 << "  8. 字典序最小拓扑排序\n"
-                 << "  9. 查找并输出一个环\n"
+                 << "  6. 判断拓扑排序是否唯一\n"
+                 << "  7. 字典序最小拓扑排序\n"
+                 << "  8. 查找并输出一个环\n"
+                 << "  9. 展示图本身（导出dot文件）\n"
+                 << " 10. 展示分析过后的图（导出dot文件）\n"
                  << "  0. 退出\n"
                  << "==============================================\n"
                  << "请输入菜单编号: ";
@@ -189,33 +190,7 @@ int main() {
                     }
                     break;
                 }
-                case 6://导出 DOT 文件
-                {
-                    if(!hasGraph)
-                    {
-                        std::cout<<"当前还没有图，请先选择 1、2 或 3 载入图。\n";
-                        break;
-                    }
-                    std::cout<<"请输入要保存的 DOT 文件路径（例如 graph.dot）: ";
-                    std::string path;
-                    if(!readLine(path)){
-                        std::cout<<"\n输入结束，程序退出。\n";
-                        return 0;
-                    }
-                    path=trim(path);//去掉路径首尾空白
-                    if(path.empty()){
-                        std::cout<<"已取消导出。\n";
-                        break;
-                    }
-                    if(IO::writeDot(graph,path)){
-                        std::cout<<"DOT 文件已保存: "<<path<<'\n';
-                        std::cout<<"在 VS Code 中打开该文件，右键选择 Graphviz 预览即可看图。\n";
-                    }else{
-                        std::cout<<"导出失败：无法写入文件 "<<path<<'\n';
-                    }
-                    break;
-                }
-                case 7://判断拓扑排序是否唯一
+                case 6://判断拓扑排序是否唯一
                 {
                     if(!hasGraph)
                     {
@@ -239,7 +214,7 @@ int main() {
                     }
                     break;
                 }
-                case 8://字典序最小拓扑排序
+                case 7://字典序最小拓扑排序
                 {
                     if(!hasGraph)
                     {
@@ -256,7 +231,7 @@ int main() {
                     }
                     break;
                 }
-                case 9://查找并输出一个环
+                case 8://查找并输出一个环
                 {
                     if(!hasGraph)
                     {
@@ -275,6 +250,58 @@ int main() {
                         std::cout<<'\n';
                     }else{
                         std::cout<<"图中无环，没有可以输出的环。\n";
+                    }
+                    break;
+                }
+                case 9://导出普通 DOT 文件
+                {
+                    if(!hasGraph)
+                    {
+                        std::cout<<"当前还没有图，请先选择 1、2 或 3 载入图。\n";
+                        break;
+                    }
+                    std::cout<<"请输入要保存的 DOT 文件路径（例如 graph.dot）: ";
+                    std::string path;
+                    if(!readLine(path)){
+                        std::cout<<"\n输入结束，程序退出。\n";
+                        return 0;
+                    }
+                    path=trim(path);//去掉路径首尾空白
+                    if(path.empty()){
+                        std::cout<<"已取消导出。\n";
+                        break;
+                    }
+                    if(IO::writeDot(graph,path)){
+                        std::cout<<"普通 DOT 文件已保存: "<<path<<'\n';
+                        std::cout<<"在 VS Code 中打开该文件，右键选择 Graphviz 预览即可看图。\n";
+                    }else{
+                        std::cout<<"导出失败：无法写入文件 "<<path<<'\n';
+                    }
+                    break;
+                }
+                case 10://导出带分析结果的 DOT 文件
+                {
+                    if(!hasGraph)
+                    {
+                        std::cout<<"当前还没有图，请先选择 1、2 或 3 载入图。\n";
+                        break;
+                    }
+                    std::cout<<"请输入要保存的分析 DOT 文件路径（例如 analysis.dot）: ";
+                    std::string path;
+                    if(!readLine(path)){
+                        std::cout<<"\n输入结束，程序退出。\n";
+                        return 0;
+                    }
+                    path=trim(path);//去掉路径首尾空白
+                    if(path.empty()){
+                        std::cout<<"已取消导出。\n";
+                        break;
+                    }
+                    if(IO::writeAnalysisDot(graph,path)){
+                        std::cout<<"带分析结果的 DOT 文件已保存: "<<path<<'\n';
+                        std::cout<<"在 VS Code 中打开该文件，右键选择 Graphviz 预览即可看图。\n";
+                    }else{
+                        std::cout<<"导出失败：无法写入文件 "<<path<<'\n';
                     }
                     break;
                 }
