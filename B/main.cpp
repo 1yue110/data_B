@@ -58,6 +58,7 @@ int main() {
     {
         graph=Graph::CondensationGraph::FromEdge(input.n,input.edges); //写入外层graph
         hasGraph=true;                                                  //标记已建图
+        std::cout<<"\n建图成功.可输入4查看紧缩邻接表。\n";
     };
     for(;;)
     {
