@@ -44,9 +44,10 @@ namespace {
                  << "  6. 判断拓扑排序是否唯一\n"
                  << "  7. 字典序最小拓扑排序\n"
                  << "  8. 输出所有拓扑序列（最多100种）\n"
-                 << "  9. 查找并输出一个环\n"
-                 << " 10. 展示图本身（导出dot文件）\n"
-                 << " 11. 展示分析过后的图（导出dot文件）\n"
+                 << "  9. 校验给定序列是否为拓扑序列\n"
+                 << " 10. 查找并输出一个环\n"
+                 << " 11. 展示图本身（导出dot文件）\n"
+                 << " 12. 展示分析过后的图（导出dot文件）\n"
                  << "  0. 退出\n"
                  << "==============================================\n"
                  << "请输入菜单编号: ";
@@ -266,7 +267,51 @@ int main() {
                     if(result.truncated)std::cout<<"（已达到显示上限，还有更多序列未显示）\n";
                     break;
                 }
-                case 9://查找并输出一个环
+                case 9://校验给定序列是否为拓扑序列
+                {
+                    if(!hasGraph)
+                    {
+                        std::cout<<"当前还没有图，请先选择 1、2 或 3 载入图。\n";
+                        break;
+                    }
+                    std::cout<<"请输入要校验的顶点序列（用空格分隔，共 "
+                             <<graph.vertexCount()<<" 个顶点）: ";
+                    std::string seqLine;
+                    if(!readLine(seqLine)){
+                        std::cout<<"\n输入结束，程序退出。\n";
+                        return 0;
+                    }
+                    std::istringstream seqStream(seqLine);
+                    std::vector<int> order;
+                    std::string token;
+                    bool formatOK = true;
+                    while(seqStream >> token)
+                    {
+                        std::istringstream one(token);
+                        int value = 0;
+                        char extra = '\0';
+                        if(!(one >> value) || (one >> extra))
+                        {
+                            formatOK = false;
+                            break;
+                        }
+                        order.push_back(value);
+                    }
+                    if(!formatOK)
+                    {
+                        std::cout<<"输入格式错误：序列只能包含用空格分隔的整数。\n";
+                        break;
+                    }
+                    const Topo::TopoValidateResult check = Topo::ValidateTopologicalOrder(graph,order);
+                    if(check.valid)
+                    {
+                        std::cout<<"该序列是拓扑序列。\n";
+                    }else{
+                        std::cout<<"该序列不是拓扑序列：\n"<<check.reason<<"\n";
+                    }
+                    break;
+                }
+                case 10://查找并输出一个环
                 {
                     if(!hasGraph)
                     {
@@ -288,7 +333,7 @@ int main() {
                     }
                     break;
                 }
-                case 10://导出普通 DOT 文件
+                case 11://导出普通 DOT 文件
                 {
                     if(!hasGraph)
                     {
@@ -314,7 +359,7 @@ int main() {
                     }
                     break;
                 }
-                case 11://导出带分析结果的 DOT 文件
+                case 12://导出带分析结果的 DOT 文件
                 {
                     if(!hasGraph)
                     {

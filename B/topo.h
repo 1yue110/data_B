@@ -2,6 +2,7 @@
 
 #include"graph.h"
 
+#include<string>
 #include<vector>
 
 namespace Topo{
@@ -37,6 +38,13 @@ namespace Topo{
         std::vector<std::vector<int>> orders;
     };
 
+    // 校验用户给定序列的结果：valid=true 表示是合法拓扑序列；
+    // 否则 reason 中写明不合法原因（重复、越界、违反哪条边等）。
+    struct TopoValidateResult{
+        bool valid = false;
+        std::string reason;
+    };
+
     TopoResult TopoSort(const Graph::CondensationGraph& g);
 
     // 字典序最小的拓扑排序：每次从所有入度为 0 的顶点中选编号最小的。
@@ -51,4 +59,8 @@ namespace Topo{
 
     // 回溯枚举所有拓扑序列（按字典序），最多返回 limit 条。
     TopoAllResult TopoSortAll(const Graph::CondensationGraph& g, int limit);
+
+    // 校验给定序列是否是当前图的一个拓扑序列，并说明不合法的原因。
+    TopoValidateResult ValidateTopologicalOrder(const Graph::CondensationGraph& g,
+                                                const std::vector<int>& order);
 }

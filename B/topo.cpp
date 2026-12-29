@@ -229,4 +229,57 @@ namespace Topo{
         res.truncated = truncated;
         return res;
     }
+
+    TopoValidateResult ValidateTopologicalOrder(const Graph::CondensationGraph& g,
+                                                const std::vector<int>& order){
+        TopoValidateResult res;
+        const int n = g.vertexCount();
+
+        // 有环的图根本不存在拓扑序列。
+        const TopoResult topo = TopoSort(g);
+        if(!topo.success){
+            res.reason = "图中存在环，不存在拓扑序列";
+            return res;
+        }
+
+        if(static_cast<int>(order.size()) != n){
+            res.reason = "序列长度应为 " + std::to_string(n) + "，但输入了 "
+                       + std::to_string(order.size()) + " 个顶点";
+            return res;
+        }
+
+        // position[v] 记录顶点 v 在用户序列中的下标。
+        std::vector<int> position(n , -1);
+        for(int i = 0;i < n;i++){
+            const int v = order[i];
+            if(v < 0 || v >= n){
+                res.reason = "顶点编号 " + std::to_string(v) + " 越界（应在 0 到 "
+                           + std::to_string(n - 1) + " 之间）";
+                return res;
+            }
+            if(position[v] != -1){
+                res.reason = "顶点 " + std::to_string(v) + " 重复出现";
+                return res;
+            }
+            position[v] = i;
+        }
+
+        // 检查每条有向边 u->v 是否都满足 u 出现在 v 前面。
+        const auto& list = g.list();
+        const auto& h = g.h();
+        for(int u = 0;u < n;u++){
+            for(int k = h[u];k < h[u + 1];k++){
+                const int v = list[k];
+                if(position[u] >= position[v]){
+                    res.reason = "边 " + std::to_string(u) + " -> " + std::to_string(v)
+                               + " 不满足先后顺序：顶点 " + std::to_string(u)
+                               + " 应排在顶点 " + std::to_string(v) + " 前面";
+                    return res;
+                }
+            }
+        }
+
+        res.valid = true;
+        return res;
+    }
 }
