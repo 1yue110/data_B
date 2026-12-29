@@ -20,6 +20,14 @@ namespace Topo{
         std::vector<int> order;
     };
 
+    // 查找有向环的结果：
+    // hasCycle=true 时 cycle 是一条具体的有向环，首尾是同一个顶点，
+    // 例如 {0,1,2,0} 表示 0->1->2->0；无环时 cycle 为空。
+    struct TopoCycleResult{
+        bool hasCycle = false;
+        std::vector<int> cycle;
+    };
+
     TopoResult TopoSort(const Graph::CondensationGraph& g);
 
     // 字典序最小的拓扑排序：每次从所有入度为 0 的顶点中选编号最小的。
@@ -28,4 +36,7 @@ namespace Topo{
     // 判断拓扑排序是否唯一：Kahn 算法每一步若同时有多个入度为 0 的顶点，
     // 说明可以任选其中一个，因此就有多个合法的拓扑序列。
     TopoUniqueResult TopoSortUniqueCheck(const Graph::CondensationGraph& g);
+
+    // 在图中查找并输出一个具体的环（DFS 三色标记 + 父节点回溯）。
+    TopoCycleResult FindCycle(const Graph::CondensationGraph& g);
 }

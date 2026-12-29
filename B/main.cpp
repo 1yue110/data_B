@@ -44,6 +44,7 @@ namespace {
                  << "  6. 导出 DOT 文件（用 Graphviz 查看图形）\n"
                  << "  7. 判断拓扑排序是否唯一\n"
                  << "  8. 字典序最小拓扑排序\n"
+                 << "  9. 查找并输出一个环\n"
                  << "  0. 退出\n"
                  << "==============================================\n"
                  << "请输入菜单编号: ";
@@ -252,6 +253,28 @@ int main() {
                         IO::printResult(result);
                     }else{
                         std::cout<<"图中存在环，不存在拓扑序列。\n";
+                    }
+                    break;
+                }
+                case 9://查找并输出一个环
+                {
+                    if(!hasGraph)
+                    {
+                        std::cout<<"当前还没有图，请先选择 1、2 或 3 载入图。\n";
+                        break;
+                    }
+                    const Topo::TopoCycleResult result=Topo::FindCycle(graph);
+                    if(result.hasCycle)
+                    {
+                        std::cout<<"找到一个环: ";
+                        for(int i=0;i<static_cast<int>(result.cycle.size());i++)
+                        {
+                            if(i>0)std::cout<<" -> ";
+                            std::cout<<result.cycle[i];
+                        }
+                        std::cout<<'\n';
+                    }else{
+                        std::cout<<"图中无环，没有可以输出的环。\n";
                     }
                     break;
                 }

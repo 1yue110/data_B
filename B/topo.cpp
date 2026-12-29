@@ -1,5 +1,6 @@
 #include "topo.h"
 
+#include<algorithm>
 #include<functional>
 #include<queue>
 #include<stack>
@@ -100,6 +101,61 @@ namespace Topo{
 
         res.success = (static_cast<int>(res.order.size()) == n);
         res.unique = res.success && onlyOneChoice;
+        return res;
+    }
+
+    TopoCycleResult FindCycle(const Graph::CondensationGraph& g){
+        TopoCycleResult res;
+        const int n = g.vertexCount();
+        const auto& list = g.list();
+        const auto& h = g.h();
+
+        // 颜色：0=还没访问，1=正在当前 DFS 路径上（栈中），2=已经访问完。
+        // 如果从 u 出发遇到一条边 u->v 且 v 还是 1，就找到了回边；
+        // 此时沿 parent 指针从 u 往回走可以到 v，这段路径加回边就是一个环。
+        std::vector<int> color(n , 0);
+        std::vector<int> parent(n , -1);
+        std::vector<int> nextEdge(n);
+        for(int i = 0;i < n;i++)nextEdge[i] = h[i];
+
+        // 用显式 vector 模拟递归 DFS 的栈，避免图很深时递归爆栈。
+        std::vector<int> path;
+        for(int start = 0;start < n;start++){
+            if(color[start] != 0)continue;
+
+            color[start] = 1;
+            path.push_back(start);
+            while(!path.empty()){
+                int u = path.back();
+                if(nextEdge[u] < h[u + 1]){
+                    int v = list[nextEdge[u]++];
+                    if(color[v] == 0){
+                        parent[v] = u;
+                        color[v] = 1;
+                        path.push_back(v);
+                    }else if(color[v] == 1){
+                        // 正在路径上的 v 是 u 的祖先，u->v 是回边，构造环
+                        std::vector<int> cyc;
+                        int x = u;
+                        while(x != v){
+                            cyc.push_back(x);
+                            x = parent[x];
+                        }
+                        cyc.push_back(v);
+                        std::reverse(cyc.begin() , cyc.end());
+                        cyc.push_back(v); // 首尾相同，表示闭合的环
+
+                        res.hasCycle = true;
+                        res.cycle = cyc;
+                        return res;
+                    }
+                }else{
+                    color[u] = 2;
+                    path.pop_back();
+                }
+            }
+        }
+
         return res;
     }
 }
