@@ -11,4 +11,7 @@ namespace Topo{
     };
 
     TopoResult TopoSort(const Graph::CondensationGraph& g);
+
+    // 字典序最小的拓扑排序：每次从所有入度为 0 的顶点中选编号最小的。
+    TopoResult TopoSortLexicographic(const Graph::CondensationGraph& g);
 }

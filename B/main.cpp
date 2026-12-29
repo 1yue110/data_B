@@ -41,6 +41,8 @@ namespace {
                  << "  3. 随机生成图\n"
                  << "  4. 显示紧缩邻接表\n"
                  << "  5. 拓扑排序并输出结果\n"
+                 << "  6. 导出 DOT 文件（用 Graphviz 查看图形）\n"
+                 << "  7. 字典序最小拓扑排序\n"
                  << "  0. 退出\n"
                  << "==============================================\n"
                  << "请输入菜单编号: ";
@@ -149,7 +151,7 @@ int main() {
                         input.n=0;
                     }else{
                         if(n>46340){
-                            std::cout<<"n 过大，请输入不超过 46340 的顶点数。\n";//防止n*n溢出邻接矩阵int n*n
+                            std::cout<<"n 过大，请输入不超过 46340 的顶点数。\n";//n*(n-1)的int溢出
                             break;
                         }
                         input=IO::randomGraph(n,m,flag!=0);
@@ -174,6 +176,49 @@ int main() {
                     const Topo::TopoResult result=Topo::TopoSort(graph);
                     if(result.success)
                     {
+                        IO::printResult(result);
+                    }else{
+                        std::cout<<"图中存在环，不存在拓扑序列。\n";
+                    }
+                    break;
+                }
+                case 6://导出 DOT 文件
+                {
+                    if(!hasGraph)
+                    {
+                        std::cout<<"当前还没有图，请先选择 1、2 或 3 载入图。\n";
+                        break;
+                    }
+                    std::cout<<"请输入要保存的 DOT 文件路径（例如 graph.dot）: ";
+                    std::string path;
+                    if(!readLine(path)){
+                        std::cout<<"\n输入结束，程序退出。\n";
+                        return 0;
+                    }
+                    path=trim(path);//去掉路径首尾空白
+                    if(path.empty()){
+                        std::cout<<"已取消导出。\n";
+                        break;
+                    }
+                    if(IO::writeDot(graph,path)){
+                        std::cout<<"DOT 文件已保存: "<<path<<'\n';
+                        std::cout<<"在 VS Code 中打开该文件，右键选择 Graphviz 预览即可看图。\n";
+                    }else{
+                        std::cout<<"导出失败：无法写入文件 "<<path<<'\n';
+                    }
+                    break;
+                }
+                case 7://字典序最小拓扑排序
+                {
+                    if(!hasGraph)
+                    {
+                        std::cout<<"当前还没有图，请先选择 1、2 或 3 载入图。\n";
+                        break;
+                    }
+                    const Topo::TopoResult result=Topo::TopoSortLexicographic(graph);
+                    if(result.success)
+                    {
+                        std::cout<<"字典序最小";
                         IO::printResult(result);
                     }else{
                         std::cout<<"图中存在环，不存在拓扑序列。\n";

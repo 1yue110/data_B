@@ -1,0 +1,18 @@
+digraph G {
+node [shape=point,width=0.1,height=0.1,color=purple];
+edge [color=orange];
+rankdir = LR;
+0 [xlabel="0"];
+1 [xlabel="1"];
+2 [xlabel="2"];
+3 [xlabel="3"];
+4 [xlabel="4"];
+5 [xlabel="5"];
+0 -> 1;
+0 -> 2;
+1 -> 3;
+2 -> 3;
+3 -> 4;
+4 -> 5;
+5;
+}
