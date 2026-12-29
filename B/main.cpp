@@ -42,7 +42,8 @@ namespace {
                  << "  4. 显示紧缩邻接表\n"
                  << "  5. 拓扑排序并输出结果\n"
                  << "  6. 导出 DOT 文件（用 Graphviz 查看图形）\n"
-                 << "  7. 字典序最小拓扑排序\n"
+                 << "  7. 判断拓扑排序是否唯一\n"
+                 << "  8. 字典序最小拓扑排序\n"
                  << "  0. 退出\n"
                  << "==============================================\n"
                  << "请输入菜单编号: ";
@@ -104,7 +105,12 @@ int main() {
                         }
                         break;
                     }
-                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(),'\n');//清行尾'\n'
+                    // m>0 时 >> 读完最后一条边后会留下行尾换行，需要清理；
+                    // m==0 时 readGraph 的 getline 已经读完第一行，不能再 ignore，
+                    // 否则会把接下来输入的菜单编号吞掉。
+                    if(!input.edges.empty()){
+                        std::cin.ignore(std::numeric_limits<std::streamsize>::max(),'\n');
+                    }
                     installGraph(input);
                     break;
                 }
@@ -208,7 +214,31 @@ int main() {
                     }
                     break;
                 }
-                case 7://字典序最小拓扑排序
+                case 7://判断拓扑排序是否唯一
+                {
+                    if(!hasGraph)
+                    {
+                        std::cout<<"当前还没有图，请先选择 1、2 或 3 载入图。\n";
+                        break;
+                    }
+                    const Topo::TopoUniqueResult result=Topo::TopoSortUniqueCheck(graph);
+                    if(!result.success)
+                    {
+                        std::cout<<"图中存在环，不存在拓扑排序。\n";
+                    }else if(result.unique)
+                    {
+                        std::cout<<"拓扑排序结果唯一。\n拓扑序列: ";
+                        for(int i=0;i<static_cast<int>(result.order.size());i++)std::cout<<result.order[i]<<' ';
+                        std::cout<<'\n';
+                    }else
+                    {
+                        std::cout<<"拓扑排序结果不唯一，存在多个拓扑序列。\n其中一个拓扑序列: ";
+                        for(int i=0;i<static_cast<int>(result.order.size());i++)std::cout<<result.order[i]<<' ';
+                        std::cout<<'\n';
+                    }
+                    break;
+                }
+                case 8://字典序最小拓扑排序
                 {
                     if(!hasGraph)
                     {

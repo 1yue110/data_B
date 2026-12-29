@@ -67,4 +67,39 @@ namespace Topo{
         res.success = (static_cast<int>(res.order.size()) == n);
         return res;
     }
+
+    TopoUniqueResult TopoSortUniqueCheck(const Graph::CondensationGraph& g){
+        TopoUniqueResult res;
+        const int n = g.vertexCount();
+        const auto& list = g.list();
+        const auto& h = g.h();
+
+        std::vector<int> in(n , 0);
+        for(int v : list)in[v]++;
+
+        // 普通队列即可，只需要记录当前同时有几个“入度为 0”的顶点。
+        std::queue<int> q;
+        for(int i = 0;i < n;i++){
+            if(in[i] == 0)q.push(i);
+        }
+
+        bool onlyOneChoice = true;
+        res.order.reserve(n);
+        while(!q.empty()){
+            // 这一步有多个顶点都可以排在最前面，它们会得到不同的拓扑序列。
+            if(q.size() > 1)onlyOneChoice = false;
+
+            int u = q.front();
+            q.pop();
+            res.order.push_back(u);
+            for(int k = h[u];k < h[u + 1];k++){
+                int v = list[k];
+                if(--in[v] == 0)q.push(v);
+            }
+        }
+
+        res.success = (static_cast<int>(res.order.size()) == n);
+        res.unique = res.success && onlyOneChoice;
+        return res;
+    }
 }

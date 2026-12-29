@@ -10,8 +10,22 @@ namespace Topo{
         std::vector<int> order;
     };
 
+    // 唯一性检查结果：
+    // success=true 表示图无环、存在拓扑序列；
+    // unique=true 表示该图的拓扑序列只有一种（此时 order 就是唯一序列）；
+    // success=false 表示图中有环，此时 unique 一定为 false。
+    struct TopoUniqueResult{
+        bool success = false;
+        bool unique = false;
+        std::vector<int> order;
+    };
+
     TopoResult TopoSort(const Graph::CondensationGraph& g);
 
     // 字典序最小的拓扑排序：每次从所有入度为 0 的顶点中选编号最小的。
     TopoResult TopoSortLexicographic(const Graph::CondensationGraph& g);
+
+    // 判断拓扑排序是否唯一：Kahn 算法每一步若同时有多个入度为 0 的顶点，
+    // 说明可以任选其中一个，因此就有多个合法的拓扑序列。
+    TopoUniqueResult TopoSortUniqueCheck(const Graph::CondensationGraph& g);
 }
