@@ -28,6 +28,15 @@ namespace Topo{
         std::vector<int> cycle;
     };
 
+    // “输出所有拓扑序列”的结果：
+    // success=true 表示图无环；orders 按字典序保存找到的拓扑序列；
+    // truncated=true 表示序列还有更多，已达到 limit 条的输出上限。
+    struct TopoAllResult{
+        bool success = false;
+        bool truncated = false;
+        std::vector<std::vector<int>> orders;
+    };
+
     TopoResult TopoSort(const Graph::CondensationGraph& g);
 
     // 字典序最小的拓扑排序：每次从所有入度为 0 的顶点中选编号最小的。
@@ -39,4 +48,7 @@ namespace Topo{
 
     // 在图中查找并输出一个具体的环（DFS 三色标记 + 父节点回溯）。
     TopoCycleResult FindCycle(const Graph::CondensationGraph& g);
+
+    // 回溯枚举所有拓扑序列（按字典序），最多返回 limit 条。
+    TopoAllResult TopoSortAll(const Graph::CondensationGraph& g, int limit);
 }

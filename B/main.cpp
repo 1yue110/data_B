@@ -43,9 +43,10 @@ namespace {
                  << "  5. 拓扑排序并输出结果\n"
                  << "  6. 判断拓扑排序是否唯一\n"
                  << "  7. 字典序最小拓扑排序\n"
-                 << "  8. 查找并输出一个环\n"
-                 << "  9. 展示图本身（导出dot文件）\n"
-                 << " 10. 展示分析过后的图（导出dot文件）\n"
+                 << "  8. 输出所有拓扑序列（最多100种）\n"
+                 << "  9. 查找并输出一个环\n"
+                 << " 10. 展示图本身（导出dot文件）\n"
+                 << " 11. 展示分析过后的图（导出dot文件）\n"
                  << "  0. 退出\n"
                  << "==============================================\n"
                  << "请输入菜单编号: ";
@@ -231,7 +232,41 @@ int main() {
                     }
                     break;
                 }
-                case 8://查找并输出一个环
+                case 8://输出所有拓扑序列
+                {
+                    if(!hasGraph)
+                    {
+                        std::cout<<"当前还没有图，请先选择 1、2 或 3 载入图。\n";
+                        break;
+                    }
+                    const int LIMIT = 100;
+                    const Topo::TopoAllResult result = Topo::TopoSortAll(graph,LIMIT);
+                    if(!result.success)
+                    {
+                        std::cout<<"图中存在环，不存在拓扑序列。\n";
+                        break;
+                    }
+                    if(result.truncated)
+                    {
+                        std::cout<<"拓扑序列超过 "<<LIMIT<<" 种，下面只显示按字典序排列的前 "<<LIMIT<<" 种：\n";
+                    }else{
+                        std::cout<<"共有 "<<static_cast<int>(result.orders.size())<<" 种拓扑序列：\n";
+                    }
+                    for(int i = 0;i < static_cast<int>(result.orders.size());i++)
+                    {
+                        std::cout<<"["<<(i + 1)<<"] ";
+                        if(result.orders[i].empty())std::cout<<"（空序列）";
+                        for(int j = 0;j < static_cast<int>(result.orders[i].size());j++)
+                        {
+                            if(j > 0)std::cout<<' ';
+                            std::cout<<result.orders[i][j];
+                        }
+                        std::cout<<'\n';
+                    }
+                    if(result.truncated)std::cout<<"（已达到显示上限，还有更多序列未显示）\n";
+                    break;
+                }
+                case 9://查找并输出一个环
                 {
                     if(!hasGraph)
                     {
@@ -253,7 +288,7 @@ int main() {
                     }
                     break;
                 }
-                case 9://导出普通 DOT 文件
+                case 10://导出普通 DOT 文件
                 {
                     if(!hasGraph)
                     {
@@ -279,7 +314,7 @@ int main() {
                     }
                     break;
                 }
-                case 10://导出带分析结果的 DOT 文件
+                case 11://导出带分析结果的 DOT 文件
                 {
                     if(!hasGraph)
                     {
