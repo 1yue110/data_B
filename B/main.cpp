@@ -109,12 +109,6 @@ int main() {
                         }
                         break;
                     }
-                    // m>0 时 >> 读完最后一条边后会留下行尾换行，需要清理；
-                    // m==0 时 readGraph 的 getline 已经读完第一行，不能再 ignore，
-                    // 否则会把接下来输入的菜单编号吞掉。
-                    if(!input.edges.empty()){
-                        std::cin.ignore(std::numeric_limits<std::streamsize>::max(),'\n');
-                    }
                     installGraph(input);
                     break;
                 }
@@ -289,8 +283,8 @@ int main() {
                     {
                         std::istringstream one(token);
                         int value = 0;
-                        char extra = '\0';
-                        if(!(one >> value) || (one >> extra))
+                        char trailing = '\0';
+                        if(!(one >> value) || (one >> trailing))
                         {
                             formatOK = false;
                             break;

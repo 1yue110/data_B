@@ -30,8 +30,9 @@ namespace Topo{
     };
 
     // “输出所有拓扑序列”的结果：
-    // success=true 表示图无环；orders 按字典序保存找到的拓扑序列；
+    // success=true 表示图无环（与是否输出序列无关）；orders 按字典序保存找到的拓扑序列；
     // truncated=true 表示序列还有更多，已达到 limit 条的输出上限。
+    // limit<=0 时不输出任何序列，但无环图仍返回 success=true、truncated=true。
     struct TopoAllResult{
         bool success = false;
         bool truncated = false;
@@ -58,6 +59,7 @@ namespace Topo{
     TopoCycleResult FindCycle(const Graph::CondensationGraph& g);
 
     // 回溯枚举所有拓扑序列（按字典序），最多返回 limit 条。
+    // 无环时 success=true；有环时 success=false。limit<=0 时不枚举序列。
     TopoAllResult TopoSortAll(const Graph::CondensationGraph& g, int limit);
 
     // 校验给定序列是否是当前图的一个拓扑序列，并说明不合法的原因。

@@ -6,7 +6,8 @@
 namespace Graph{
     class CondensationGraph{
         public:
-            CondensationGraph() = default;
+            // 默认构造也满足表示不变式：空图的 h 长度为 n+1，即 {0}。
+            CondensationGraph() : h_(1, 0) {}
 
             static CondensationGraph FromEdge
                 (int n , const std::vector<std::pair<int , int>>& edges);

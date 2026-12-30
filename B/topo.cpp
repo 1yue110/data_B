@@ -159,73 +159,97 @@ namespace Topo{
         return res;
     }
 
-    namespace{
-        // 回溯枚举：in[u]==0 表示 u 当前可以排在当前位置；in[u]==-1 表示已经用过。
-        void enumerateTopoOrders(const std::vector<int>& list,
-                                 const std::vector<int>& h,
-                                 std::vector<int>& in,
-                                 int n,
-                                 int limit,
-                                 std::vector<int>& current,
-                                 std::vector<std::vector<int>>& orders,
-                                 bool& truncated){
-            if(truncated)return;
-
-            if(static_cast<int>(current.size()) == n){
-                if(static_cast<int>(orders.size()) < limit){
-                    orders.push_back(current);
-                }else{
-                    truncated = true; // 已经放满 limit 条，但还存在下一条完整序列
-                }
-                return;
-            }
-
-            // u 从小到大尝试，保证所有序列按字典序输出。
-            for(int u = 0;u < n;u++){
-                if(in[u] != 0)continue;
-
-                current.push_back(u);
-                in[u] = -1; // 标记已选，防止同一顶点在这条序列中出现两次
-                for(int k = h[u];k < h[u + 1];k++){
-                    --in[list[k]];
-                }
-
-                enumerateTopoOrders(list,h,in,n,limit,current,orders,truncated);
-
-                // 回溯：撤销选择 u 带来的所有变化，恢复递归前的入度状态。
-                for(int k = h[u];k < h[u + 1];k++){
-                    ++in[list[k]];
-                }
-                in[u] = 0;
-                current.pop_back();
-
-                if(truncated)return;
-            }
-        }
-    }
-
     TopoAllResult TopoSortAll(const Graph::CondensationGraph& g,int limit){
         TopoAllResult res;
-        if(limit <= 0)return res;
 
         // 先用唯一性检查里的 Kahn 算法判断是否有环；
         // 有环时直接返回，避免在带环图上做指数级回溯。
         const TopoUniqueResult check = TopoSortUniqueCheck(g);
         if(!check.success)return res;
 
+        // 无环图至少有一种拓扑序列。limit<=0 只是不输出序列，
+        // success 仍应如实表示“图无环”，不能误报成有环。
+        res.success = true;
+        if(limit <= 0){
+            res.truncated = true;
+            return res;
+        }
+
         const int n = g.vertexCount();
         const auto& list = g.list();
         const auto& h = g.h();
 
-        std::vector<int> in(n , 0);
-        for(int v : list)in[v]++;
+        if(n == 0){
+            res.orders.push_back(std::vector<int>());
+            return res;
+        }
 
+        std::vector<int> in(static_cast<std::size_t>(n) , 0);
+        for(int v : list)in[static_cast<std::size_t>(v)]++;
+
+        // 用显式栈模拟递归回溯，避免 n=46340 这种深图把调用栈耗尽。
+        // 每个深度记住“下一个要尝试的候选顶点”，current 是当前已经选好的序列。
         std::vector<int> current;
-        current.reserve(n);
-        bool truncated = false;
-        enumerateTopoOrders(list,h,in,n,limit,current,res.orders,truncated);
+        std::vector<int> savedNext;
+        current.reserve(static_cast<std::size_t>(n));
+        savedNext.reserve(static_cast<std::size_t>(n));
 
-        res.success = true;
+        int depth = 0;
+        int candidate = 0;
+        bool truncated = false;
+
+        while(true){
+            if(depth == n){
+                if(static_cast<int>(res.orders.size()) < limit){
+                    res.orders.push_back(current);
+                }else{
+                    truncated = true; // 已经放满 limit 条，但还存在下一条完整序列
+                    break;
+                }
+
+                // 得到一个完整序列后，回溯到上一层。
+                depth--;
+                const int u = current.back();
+                current.pop_back();
+                candidate = savedNext.back();
+                savedNext.pop_back();
+                for(int k = h[u];k < h[u + 1];k++){
+                    in[static_cast<std::size_t>(list[k])]++;
+                }
+                in[static_cast<std::size_t>(u)] = 0;
+                continue;
+            }
+
+            while(candidate < n && in[static_cast<std::size_t>(candidate)] != 0){
+                candidate++;
+            }
+
+            if(candidate < n){
+                const int u = candidate++;
+                current.push_back(u);
+                savedNext.push_back(candidate);
+                in[static_cast<std::size_t>(u)] = -1; // 标记已选
+                for(int k = h[u];k < h[u + 1];k++){
+                    in[static_cast<std::size_t>(list[k])]--;
+                }
+                depth++;
+                candidate = 0;
+            }else{
+                if(depth == 0)break;
+
+                // 当前层已经没有可选顶点：撤销上一层选择的顶点，继续试下一个候选。
+                depth--;
+                const int u = current.back();
+                current.pop_back();
+                candidate = savedNext.back();
+                savedNext.pop_back();
+                for(int k = h[u];k < h[u + 1];k++){
+                    in[static_cast<std::size_t>(list[k])]++;
+                }
+                in[static_cast<std::size_t>(u)] = 0;
+            }
+        }
+
         res.truncated = truncated;
         return res;
     }

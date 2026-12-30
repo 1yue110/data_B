@@ -1,66 +1,104 @@
 #include <stdexcept>
 #include <iostream>
+#include <cstdio>
+#include <map>
 #include <set>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
 #include"io.h"
 #include"fstream"
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include<windows.h>
+#endif
+
 namespace IO {
 
-void printGraph(const Graph::CondensationGraph& graph) {
-    (void)graph;
-    bool k=true;//关于抛错的代码暂时没有完成，暂设一个k用以隔开throw...
-    int n=graph.vertexCount();
-    int m=graph.edgeCount();
-    std::vector<int> l =graph.list();
-    std::vector<int> h =graph.h();
-    if(k)
-    {
-    std::cout<<"n = "<<n<<", m = "<<m<<'\n';
-    if(n==0){
-        std::cout<<"list = []\nh = [0]\n";
+namespace {
+
+#ifdef _WIN32
+    std::wstring Utf8ToWidePath(const std::string& path){
+        if(path.empty())return std::wstring();
+        const int size = MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,
+            path.data(),static_cast<int>(path.size()),nullptr,0);
+        if(size <= 0)return std::wstring();
+        std::wstring result(static_cast<std::size_t>(size),L'\0');
+        MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,
+            path.data(),static_cast<int>(path.size()),&result[0],size);
+        return result;
     }
-    else{
-    if(m!=0)
-    {std::cout<<"list = [";
-    for(int i=0;i<l.size()-1;i++)std::cout<<l[i]<<", ";std::cout<<l[l.size()-1]<<']'<<'\n';
-    std::cout<<"h = [";for(int i=0;i<h.size()-1;i++)std::cout<<h[i]<<", ";std::cout<<h[h.size()-1]<<']'<<'\n';
-    for(int i=0;i<n;i++)
-    {
-        std::cout<<"顶点 "<<i<<": ";
-        if(h[i+1]-h[i]>0)
-        {for(int j=h[i];j<h[i+1];j++)std::cout<<l[j]<<" ";std::cout<<'\n';}
-        else std::cout<<'\n';
+#endif
+
+    // 路径按 UTF-8 字符串传入；Windows 下转成宽字符用 _wfopen，避免中文路径乱码。
+    bool WriteTextFile(const std::string& path,const std::string& content){
+#ifdef _WIN32
+        const std::wstring widePath = Utf8ToWidePath(path);
+        FILE* file = widePath.empty() ? nullptr : _wfopen(widePath.c_str(),L"wb");
+        if(file == nullptr)return false;
+        bool ok = std::fwrite(content.data(),1,content.size(),file) == content.size();
+        if(std::fclose(file) != 0)ok = false;
+        return ok;
+#else
+        std::ofstream out(path.c_str(),std::ios::binary);
+        if(!out)return false;
+        out.write(content.data(),static_cast<std::streamsize>(content.size()));
+        out.flush();
+        return static_cast<bool>(out);
+#endif
     }
-    }
-    else
-    {
-        std::cout<<"list = []"<<'\n'<<"h = [";
-            for(int i=0;i<n;i++)std::cout<<"0, ";
-            std::cout<<"0]\n";
-        for(int i=0;i<n;i++)std::cout<<"顶点 "<<i<<": "<<'\n';
-    }
-    }
+
 }
-    else{throw std::runtime_error("未输入？");}
+
+void printGraph(const Graph::CondensationGraph& graph) {
+    const int n = graph.vertexCount();
+    const int m = graph.edgeCount();
+    // 只读访问，避免大图打印前再复制一份 list / h。
+    const std::vector<int>& l = graph.list();
+    const std::vector<int>& h = graph.h();
+
+    std::cout << "n = " << n << ", m = " << m << '\n';
+
+    std::cout << "list = [";
+    for(std::size_t i = 0; i < l.size(); ++i){
+        if(i != 0)std::cout << ", ";
+        std::cout << l[i];
+    }
+    std::cout << "]\n";
+
+    std::cout << "h = [";
+    for(std::size_t i = 0; i < h.size(); ++i){
+        if(i != 0)std::cout << ", ";
+        std::cout << h[i];
+    }
+    std::cout << "]\n";
+
+    // m==0 时每个顶点的邻接区间都是 [0,0)，循环自然只打印空行；
+    // 空图 n==0 时上面的 list/h 已经是 [] 和 [0]，这里也不会再输出顶点行。
+    for(int i = 0; i < n; ++i){
+        std::cout << "顶点 " << i << ": ";
+        for(int j = h[i]; j < h[i + 1]; ++j){
+            std::cout << l[j] << ' ';
+        }
+        std::cout << '\n';
+    }
 }
 
 void printResult(const Topo::TopoResult& result) {
-    (void)result;
-    if(result.success==true)
-    {
-        std::cout<<"拓扑序列: ";
-        for(int i=0;i<result.order.size();i++)std::cout<<result.order[i]<<' ';
-        std::cout<<'\n';
+    if(!result.success){
+        throw std::runtime_error("图中存在环，不存在拓扑序列");
     }
-    else{throw std::runtime_error("图中存在环，不存在拓扑序列");}
+    std::cout << "拓扑序列: ";
+    for(int vertex : result.order)std::cout << vertex << ' ';
+    std::cout << '\n';
 }
 
     bool writeDot(const Graph::CondensationGraph& graph , const std::string& path){
-        std::ofstream out(path);
-        if(!out)return false;
+        std::ostringstream out;
         
         const int c=graph.vertexCount();
         const auto& list =graph.list();
@@ -86,17 +124,16 @@ void printResult(const Topo::TopoResult& result) {
             }
 
             out<<"}\n";
-            return static_cast<bool>(out);
+            return WriteTextFile(path,out.str());
     }
 
     // 带分析结果的 DOT：
     //   - 无环图：按拓扑层从左到右排列，节点颜色区分层次，
     //             节点第二行显示字典序最小序列中的序号（#1 表示第一个）；
-    //   - 有环图：用红色粗线/红色节点高亮菜单 8 找到的那个环，其余边淡化；
+    //   - 有环图：用红色粗线/红色节点高亮 FindCycle 找到的那个环，其余边淡化；
     //   - 图标题同时写明拓扑是否唯一、字典序最小序列或具体的环。
     bool writeAnalysisDot(const Graph::CondensationGraph& graph , const std::string& path){
-        std::ofstream out(path);
-        if(!out)return false;
+        std::ostringstream out;
 
         const int n = graph.vertexCount();
         const auto& list = graph.list();
@@ -105,6 +142,15 @@ void printResult(const Topo::TopoResult& result) {
         const Topo::TopoUniqueResult uniqueResult = Topo::TopoSortUniqueCheck(graph);
         const Topo::TopoCycleResult cycleResult = Topo::FindCycle(graph);
         const bool isDag = uniqueResult.success;
+
+        // 分析图把同一对顶点的平行边合并成一条，并标注重数：
+        // 这样图面保持简洁，也不会像直接去重那样丢失图实际保存的边数。
+        std::map<std::pair<int , int>, int> multiplicity;
+        for(int u = 0;u < n;u++){
+            for(int k = h[u];k < h[u + 1];k++){
+                ++multiplicity[std::make_pair(u , list[k])];
+            }
+        }
 
         out<<"digraph G {\n";
         out<<"    graph [rankdir=LR, bgcolor=\"white\", fontname=\"Microsoft YaHei\", "
@@ -169,8 +215,13 @@ void printResult(const Topo::TopoResult& result) {
             for(int u = 0;u < n;u++){
                 for(int k = h[u];k < h[u + 1];k++){
                     int v = list[k];
-                    if(!drawn.insert(std::make_pair(u , v)).second)continue;
-                    out<<"    "<<u<<" -> "<<v<<" [color=\"#64748b\", penwidth=1.4];\n";
+                    const std::pair<int , int> edge = std::make_pair(u , v);
+                    if(!drawn.insert(edge).second)continue;
+                    out<<"    "<<u<<" -> "<<v<<" [color=\"#64748b\", penwidth=1.4";
+                    if(multiplicity[edge] > 1){
+                        out<<", label=\"×"<<multiplicity[edge]<<"\"";
+                    }
+                    out<<"];\n";
                 }
             }
         }else{
@@ -204,19 +255,23 @@ void printResult(const Topo::TopoResult& result) {
             for(int u = 0;u < n;u++){
                 for(int k = h[u];k < h[u + 1];k++){
                     int v = list[k];
-                    if(!drawn.insert(std::make_pair(u , v)).second)continue;
-                    if(cycleEdges.count(std::make_pair(u , v))){
-                        out<<"    "<<u<<" -> "<<v<<" [color=\"#dc2626\", penwidth=3.0];\n";
+                    const std::pair<int , int> edge = std::make_pair(u , v);
+                    if(!drawn.insert(edge).second)continue;
+                    if(cycleEdges.count(edge)){
+                        out<<"    "<<u<<" -> "<<v<<" [color=\"#dc2626\", penwidth=3.0";
                     }else{
-                        out<<"    "<<u<<" -> "<<v<<" [color=\"#cbd5e1\", penwidth=1.0];\n";
+                        out<<"    "<<u<<" -> "<<v<<" [color=\"#cbd5e1\", penwidth=1.0";
                     }
+                    if(multiplicity[edge] > 1){
+                        out<<", label=\"×"<<multiplicity[edge]<<"\"";
+                    }
+                    out<<"];\n";
                 }
             }
         }
 
         out<<"}\n";
-        out.flush();
-        return static_cast<bool>(out);
+        return WriteTextFile(path,out.str());
     }
 
-} // namespace BTopo
+} // namespace IO

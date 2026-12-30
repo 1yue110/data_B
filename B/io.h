@@ -18,6 +18,9 @@ namespace IO{
 
     GraphInput readfromfile(const std::string& path);
 
+    // 生成简单有向图：无自环、无重复边。
+    // flag=true 额外保证无环，最多 n*(n-1)/2 条边；
+    // flag=false 可以有环，最多 n*(n-1) 条边。
     GraphInput randomGraph(int n , int m , bool flag);
 
     void printGraph(const Graph::CondensationGraph& graph);
