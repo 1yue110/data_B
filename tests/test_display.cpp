@@ -11,6 +11,7 @@
 #include <fstream>
 #include <initializer_list>
 #include <iostream>
+#include <set>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -128,6 +129,23 @@ void testReadFile() {
     }
     check(threw, "out-of-range edge throws invalid_argument");
 
+    // 声明 1 条边却多写一条非空边：文件模式必须拒绝。
+    writeText(kBadInputFile, "2 1\n0 1\n0 1\n");
+    threw = false;
+    try {
+        IO::readfromfile(kBadInputFile);
+    } catch (const std::invalid_argument&) {
+        threw = true;
+    } catch (const std::exception&) {
+    }
+    check(threw, "file with extra non-empty edge line rejected");
+
+    // 带 UTF-8 BOM 的合法文本应能读入。
+    writeText(kInputFile, "\xEF\xBB\xBF" "3 2\n0 1\n1 2\n");
+    const IO::GraphInput bomGraph = IO::readfromfile(kInputFile);
+    check(bomGraph.n == 3 && bomGraph.edges.size() == 2,
+          "UTF-8 BOM in front of first line is handled");
+
     threw = false;
     try {
         IO::readfromfile("tests/_tmp_display_no_such_file_987654.txt");
@@ -160,6 +178,38 @@ void testReadConsole() {
     } catch (const std::exception&) {
     }
     check(threw, "console invalid vertex throws invalid_argument");
+
+    // 错误边行之后声明的其余边行也必须被吃掉，不能留给菜单。
+    {
+        std::istringstream input("2 2\n0 9\n0\n7\n");
+        std::ostringstream sink;
+        bool bad = false;
+        try {
+            StreamsGuard guard(input, sink);
+            IO::readfrompowershall();
+        } catch (const std::invalid_argument&) {
+            bad = true;
+        } catch (const std::exception&) {
+        }
+        std::string leftover;
+        std::getline(input, leftover);
+        check(bad, "out-of-range edge in console throws invalid_argument");
+        check(leftover == "7", "remaining declared edge lines are consumed before returning to menu");
+    }
+
+    {
+        std::istringstream input("3 1\n0 1.5\n");
+        std::ostringstream sink;
+        bool bad = false;
+        try {
+            StreamsGuard guard(input, sink);
+            IO::readfrompowershall();
+        } catch (const std::invalid_argument&) {
+            bad = true;
+        } catch (const std::exception&) {
+        }
+        check(bad, "decimal token 1.5 is rejected, not parsed as 1");
+    }
 }
 
 void testRandomGraph() {
@@ -171,11 +221,18 @@ void testRandomGraph() {
         inRange = inRange && e.first >= 0 && e.first < 5 && e.second >= 0 && e.second < 5;
     }
     check(inRange, "random graph vertices in range");
+    bool noSelfLoop = true;
+    for (const auto& e : g.edges) noSelfLoop = noSelfLoop && e.first != e.second;
+    check(noSelfLoop, "random graph has no self-loops");
+    const std::set<std::pair<int, int>> uniqueEdges(g.edges.begin(), g.edges.end());
+    check(uniqueEdges.size() == g.edges.size(), "random graph has no duplicate edges");
 
     const IO::GraphInput acyclic = IO::randomGraph(6, 5, true);
     const Graph::CondensationGraph ag = Graph::CondensationGraph::FromEdge(acyclic.n, acyclic.edges);
     check(acyclic.n == 6 && acyclic.edges.size() == 5, "acyclic random graph sizes");
     check(Topo::TopoSort(ag).success, "flag=true random graph is acyclic");
+    const std::set<std::pair<int, int>> uniqueAcyclic(acyclic.edges.begin(), acyclic.edges.end());
+    check(uniqueAcyclic.size() == acyclic.edges.size(), "acyclic random graph has distinct edges");
 
     bool threw = false;
     try {
@@ -194,6 +251,27 @@ void testRandomGraph() {
     } catch (const std::exception&) {
     }
     check(threw, "m greater than n*(n-1) rejected");
+
+    threw = false;
+    try {
+        IO::randomGraph(1, 1, false);
+    } catch (const std::invalid_argument&) {
+        threw = true;
+    } catch (const std::exception&) {
+    }
+    check(threw, "single vertex cannot request a self-loop under the simple-graph contract");
+
+    threw = false;
+    try {
+        IO::randomGraph(3, 4, true);
+    } catch (const std::invalid_argument&) {
+        threw = true;
+    } catch (const std::exception&) {
+    }
+    check(threw, "acyclic simple graph max is n*(n-1)/2");
+
+    const IO::GraphInput zero = IO::randomGraph(1, 0, false);
+    check(zero.n == 1 && zero.edges.empty(), "randomGraph n=1,m=0 works");
 }
 
 void testPrintFunctions() {

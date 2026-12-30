@@ -1,43 +1,25 @@
-#include <stdexcept>
-#include <iostream>
+#include <cassert>
 #include <cstdio>
+#include <fstream>
+#include <iostream>
 #include <map>
 #include <set>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
-#include"io.h"
-#include"fstream"
-
-#ifdef _WIN32
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include<windows.h>
-#endif
+#include "io.h"
+#include "utf8_path.h"
 
 namespace IO {
 
 namespace {
 
-#ifdef _WIN32
-    std::wstring Utf8ToWidePath(const std::string& path){
-        if(path.empty())return std::wstring();
-        const int size = MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,
-            path.data(),static_cast<int>(path.size()),nullptr,0);
-        if(size <= 0)return std::wstring();
-        std::wstring result(static_cast<std::size_t>(size),L'\0');
-        MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,
-            path.data(),static_cast<int>(path.size()),&result[0],size);
-        return result;
-    }
-#endif
-
     // 路径按 UTF-8 字符串传入；Windows 下转成宽字符用 _wfopen，避免中文路径乱码。
     bool WriteTextFile(const std::string& path,const std::string& content){
 #ifdef _WIN32
-        const std::wstring widePath = Utf8ToWidePath(path);
+        const std::wstring widePath = Detail::Utf8ToWidePath(path);
         FILE* file = widePath.empty() ? nullptr : _wfopen(widePath.c_str(),L"wb");
         if(file == nullptr)return false;
         bool ok = std::fwrite(content.data(),1,content.size(),file) == content.size();
@@ -60,6 +42,8 @@ void printGraph(const Graph::CondensationGraph& graph) {
     // 只读访问，避免大图打印前再复制一份 list / h。
     const std::vector<int>& l = graph.list();
     const std::vector<int>& h = graph.h();
+    assert(h.size() == static_cast<std::size_t>(n) + 1);
+    assert(static_cast<std::size_t>(h.back()) == l.size());
 
     std::cout << "n = " << n << ", m = " << m << '\n';
 
@@ -89,6 +73,8 @@ void printGraph(const Graph::CondensationGraph& graph) {
 }
 
 void printResult(const Topo::TopoResult& result) {
+    // 该函数也可以被独立调用，因此保留自己的失败检查；main 中的预检
+    // 只是把“有环”作为正常提示输出，避免用异常控制普通流程。
     if(!result.success){
         throw std::runtime_error("图中存在环，不存在拓扑序列");
     }
@@ -113,10 +99,6 @@ void printResult(const Topo::TopoResult& result) {
 
             for(int i=0;i<c;i++)
             {
-                if(h[i]==h[i+1]){
-                    out<<i<<";\n";
-                    continue;
-                }
                 for(int j=h[i];j<h[i+1];j++)
                 {
                     out<<i<<" -> "<<list[j]<<";\n";
@@ -163,6 +145,8 @@ void printResult(const Topo::TopoResult& result) {
             out<<"    label=\"拓扑排序分析：空图（0 个顶点）\";\n";
         }else if(isDag){
             const Topo::TopoResult lexResult = Topo::TopoSortLexicographic(graph);
+            // isDag 为真时理论上必然成功；仍显式防御，避免以后实现变化导致越界。
+            if(!lexResult.success)return false;
             std::vector<int> position(n , 0);
             for(int i = 0;i < n;i++)position[lexResult.order[i]] = i;
 

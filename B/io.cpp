@@ -1,9 +1,11 @@
 #include "io.h"
+#include "utf8_path.h"
 
 #include<algorithm>
 #include<climits>
 #include<cstdio>
 #include<fstream>
+#include<iostream>
 #include<sstream>
 #include<random>
 #include<stdexcept>
@@ -11,13 +13,6 @@
 #include<unordered_set>
 #include<utility>
 #include<vector>
-
-#ifdef _WIN32
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include<windows.h>
-#endif
 
 namespace IO{
 
@@ -50,19 +45,24 @@ namespace IO{
             return line.find_first_not_of(" \t\r\n\v\f") == std::string::npos;
         }
 
-#ifdef _WIN32
-        // 控制台读入的路径是 UTF-8 字节串，Windows 的文件 API 需要宽字符路径。
-        std::wstring Utf8ToWidePath(const std::string& path){
-            if(path.empty())return std::wstring();
-            const int size = MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,
-                path.data(),static_cast<int>(path.size()),nullptr,0);
-            if(size <= 0)return std::wstring();
-            std::wstring result(static_cast<std::size_t>(size),L'\0');
-            MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,
-                path.data(),static_cast<int>(path.size()),&result[0],size);
-            return result;
+        // 控制台模式下，首行本身无效时 readGraph 无法确定后面还有多少条边。
+        // declaredEdgeCount >= 0 表示首行里的 m 仍可确定，按声明消费 m 行；
+        // -1 表示边数未知，此时约定用一个空行结束本次作废的图数据提交。
+        void DiscardConsoleHeaderTail(std::istream& in,long long declaredEdgeCount){
+            std::string ignored;
+            if(declaredEdgeCount >= 0){
+                for(long long i = 0;i < declaredEdgeCount;i++){
+                    if(!std::getline(in,ignored))break;
+                }
+                return;
+            }
+
+            std::cout << "\n图数据首行有误，本次提交将整体作废。\n"
+                         "请另起一个空行结束本次图数据输入并返回菜单（也可直接结束输入）。\n";
+            while(std::getline(in,ignored)){
+                if(IsBlankLine(ignored))break;
+            }
         }
-#endif
 
         /*
          * 读入图数据。
@@ -83,16 +83,27 @@ namespace IO{
             long long n = 0;
             long long mLong = 0;
             if(!ParseTwoInts(line,n,mLong)){
+                if(!completeFile)DiscardConsoleHeaderTail(in,-1);
                 throw std::invalid_argument("第一行必须是两个整数 n m");
             }
+
+            // 即使首行的数值不合法，只要 m 是非负 int，仍能按协议消费声明的边行，
+            // 防止它们返回菜单后被当成菜单编号。无法确定 m 时改用空行结束本次提交。
+            const bool declaredEdgeCountUsable = (mLong >= 0 && mLong <= INT_MAX);
+            auto rejectHeader = [&](const std::string& reason){
+                if(!completeFile){
+                    DiscardConsoleHeaderTail(in,declaredEdgeCountUsable ? mLong : -1);
+                }
+                throw std::invalid_argument(reason);
+            };
             if(n < 0){
-                throw std::invalid_argument("顶点数不能为负数");
+                rejectHeader("顶点数不能为负数");
             }
             if(mLong < 0){
-                throw std::invalid_argument("边数不能为负数");
+                rejectHeader("边数不能为负数");
             }
             if(n > INT_MAX || mLong > INT_MAX){
-                throw std::invalid_argument("顶点数或边数过大");
+                rejectHeader("顶点数或边数过大");
             }
 
             g.n = static_cast<int>(n);
@@ -159,7 +170,7 @@ namespace IO{
 
     GraphInput readfromfile(const std::string& path){
 #ifdef _WIN32
-        const std::wstring widePath = Utf8ToWidePath(path);
+        const std::wstring widePath = Detail::Utf8ToWidePath(path);
         FILE* file = widePath.empty() ? nullptr : _wfopen(widePath.c_str(),L"rb");
         if(file == nullptr){
             throw std::runtime_error("无法打开文件: " + path);

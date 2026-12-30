@@ -19,6 +19,10 @@ $script:Failed = 0
 $plainDot = Join-Path $testDir '_tmp_main_plain.dot'
 $analysisDot = Join-Path $testDir '_tmp_main_analysis.dot'
 $mainTestData = Join-Path $testDir '_tmp_main_input_graph.txt'
+$extraEdgeFile = Join-Path $testDir '_tmp_main_extra_edges.txt'
+$chineseInput = Join-Path $testDir '_tmp_main_测试图.txt'
+$chineseOutput = Join-Path $testDir '_tmp_main_测试导出.dot'
+$chineseAnalysisOutput = Join-Path $testDir '_tmp_main_测试分析导出.dot'
 
 function Assert-Contains {
     param([string]$Text, [string]$Needle, [string]$Name)
@@ -58,7 +62,11 @@ function Invoke-Btopo {
     $p = New-Object System.Diagnostics.Process
     $p.StartInfo = $psi
     [void]$p.Start()
-    $p.StandardInput.Write($InputText)
+    # Windows PowerShell 5.1 的 StandardInput 默认按控制台编码写，中文路径会乱码；
+    # 直接向 BaseStream 写 UTF-8 字节，保证子进程收到原始 UTF-8 输入。
+    $payload = [System.Text.Encoding]::UTF8.GetBytes($InputText)
+    $p.StandardInput.BaseStream.Write($payload, 0, $payload.Length)
+    $p.StandardInput.BaseStream.Flush()
     $p.StandardInput.Close()
     $out = $p.StandardOutput.ReadToEnd()
     $err = $p.StandardError.ReadToEnd()
@@ -75,7 +83,7 @@ function Run-Session {
 }
 
 function Cleanup {
-    foreach ($path in @($plainDot, $analysisDot, $mainTestData)) {
+    foreach ($path in @($plainDot, $analysisDot, $mainTestData, $extraEdgeFile, $chineseInput, $chineseOutput, $chineseAnalysisOutput)) {
         if (Test-Path -LiteralPath $path) {
             Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
         }
@@ -179,6 +187,36 @@ try {
     $r = Run-Session @('2', $mainTestData, '5', '0')
     Assert-Equal $r.Code 0 'file input session exit code'
     Assert-Contains $r.Text '拓扑序列: 0 2 1 3' 'file input topological order'
+
+    Write-Host '[main] malformed graph input recovery and strict validation'
+    $r = Run-Session @('1', '2 1', '0 1', '1', '2 2', '0 9', '0', '5', '0')
+    Assert-Equal $r.Code 0 'bad-edge block session exit code'
+    Assert-Contains $r.Text '第 2 行顶点编号越界:0 9' 'bad edge reports its line number'
+    Assert-Contains $r.Text '拓扑序列: 0 1' 'previous valid graph is preserved after bad input block'
+
+    $r = Run-Session @('1', '2 1', '0 1.5', '5', '0')
+    Assert-Equal $r.Code 0 'decimal-edge session exit code'
+    Assert-Contains $r.Text '第 2 行必须是两个整数 u v' 'decimal token rejected as invalid line'
+
+    [System.IO.File]::WriteAllText($extraEdgeFile, "2 1`r`n0 1`r`n0 1`r`n", (New-Object System.Text.ASCIIEncoding))
+    $r = Run-Session @('2', $extraEdgeFile, '0')
+    Assert-Equal $r.Code 0 'extra-edge-file session exit code'
+    Assert-Contains $r.Text '第 3 行：发现声明边数以外的数据' 'extra file edge line rejected'
+
+    [System.IO.File]::WriteAllText($chineseInput, "3 2`r`n0 1`r`n1 2`r`n", (New-Object System.Text.UTF8Encoding($true)))
+    $r = Run-Session @('2', $chineseInput, '5', '11', $chineseOutput, '12', $chineseAnalysisOutput, '0')
+    Assert-Equal $r.Code 0 'Chinese-path session exit code'
+    Assert-Contains $r.Text '拓扑序列: 0 1 2' 'Chinese input path and BOM work'
+    Assert-Contains $r.Text '普通 DOT 文件已保存' 'Chinese output path for plain DOT'
+    Assert-Contains $r.Text '带分析结果的 DOT 文件已保存' 'Chinese output path for analysis DOT'
+    if (-not (Test-Path -LiteralPath $chineseOutput)) {
+        $script:Failed++
+        Write-Host '[FAIL] Chinese plain DOT output file not created' -ForegroundColor Red
+    } else { $script:Passed++ }
+    if (-not (Test-Path -LiteralPath $chineseAnalysisOutput)) {
+        $script:Failed++
+        Write-Host '[FAIL] Chinese analysis DOT output file not created' -ForegroundColor Red
+    } else { $script:Passed++ }
 
     Write-Host '[main] menu error recovery'
     $r = Run-Session @('4', 'abc', '99', '0')

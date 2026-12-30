@@ -38,8 +38,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_main.ps1
 
 ## 当前测试结果
 
-- `test_core.cpp`：67 项检查，全部通过；
-- `test_display.cpp`：56 项检查，全部通过；
-- `test_main.ps1`：45 项检查，全部通过。
+- `test_core.cpp`：72 项检查，全部通过；
+- `test_display.cpp`：67 项检查，全部通过；
+- `test_main.ps1`：58 项检查，全部通过。
 
 `test_display.cpp` 和 `test_main.ps1` 会在运行过程中自动创建并清理 `tests/` 下的 `_tmp_*` 临时文件。

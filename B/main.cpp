@@ -11,6 +11,9 @@
 #include <string>
 
 namespace {
+    // 46340 = floor(sqrt(INT_MAX))，是保证 n*n 仍可用 int 表示的保守上限。
+    constexpr int kMaxRandomVertices = 46340;
+
     std::string trim(std::string text) //去掉字符串首尾空白
     {
         const std::string::size_type first=text.find_first_not_of(" \t\r\n");   //第一个非空下标
@@ -154,8 +157,9 @@ int main() {
                         }
                         input.n=0;
                     }else{
-                        if(n>46340){
-                            std::cout<<"n 过大，请输入不超过 46340 的顶点数。\n";//n*(n-1)的int溢出
+                        if(n > kMaxRandomVertices){
+                            std::cout<<"n 过大，请输入不超过 "
+                                     <<kMaxRandomVertices<<" 的顶点数。\n";
                             break;
                         }
                         input=IO::randomGraph(n,m,flag!=0);
@@ -200,12 +204,12 @@ int main() {
                     }else if(result.unique)
                     {
                         std::cout<<"拓扑排序结果唯一。\n拓扑序列: ";
-                        for(int i=0;i<static_cast<int>(result.order.size());i++)std::cout<<result.order[i]<<' ';
+                        for(int vertex : result.order)std::cout<<vertex<<' ';
                         std::cout<<'\n';
                     }else
                     {
                         std::cout<<"拓扑排序结果不唯一，存在多个拓扑序列。\n其中一个拓扑序列: ";
-                        for(int i=0;i<static_cast<int>(result.order.size());i++)std::cout<<result.order[i]<<' ';
+                        for(int vertex : result.order)std::cout<<vertex<<' ';
                         std::cout<<'\n';
                     }
                     break;
@@ -245,13 +249,13 @@ int main() {
                     {
                         std::cout<<"拓扑序列超过 "<<LIMIT<<" 种，下面只显示按字典序排列的前 "<<LIMIT<<" 种：\n";
                     }else{
-                        std::cout<<"共有 "<<static_cast<int>(result.orders.size())<<" 种拓扑序列：\n";
+                        std::cout<<"共有 "<<result.orders.size()<<" 种拓扑序列：\n";
                     }
-                    for(int i = 0;i < static_cast<int>(result.orders.size());i++)
+                    for(std::size_t i = 0;i < result.orders.size();i++)
                     {
                         std::cout<<"["<<(i + 1)<<"] ";
                         if(result.orders[i].empty())std::cout<<"（空序列）";
-                        for(int j = 0;j < static_cast<int>(result.orders[i].size());j++)
+                        for(std::size_t j = 0;j < result.orders[i].size();j++)
                         {
                             if(j > 0)std::cout<<' ';
                             std::cout<<result.orders[i][j];
@@ -316,7 +320,7 @@ int main() {
                     if(result.hasCycle)
                     {
                         std::cout<<"找到一个环: ";
-                        for(int i=0;i<static_cast<int>(result.cycle.size());i++)
+                        for(std::size_t i = 0;i < result.cycle.size();i++)
                         {
                             if(i>0)std::cout<<" -> ";
                             std::cout<<result.cycle[i];

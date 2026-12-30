@@ -175,6 +175,9 @@ namespace Topo{
             return res;
         }
 
+        // 能走到这里说明图无环：上面的 TopoSortUniqueCheck 已经把普通环和
+        // 自环都排除了。因此回溯撤销顶点时可以安全地把 in[u] 恢复为 0；
+        // 若存在自环，这个恢复会错误地抹掉自环贡献的入度。
         const int n = g.vertexCount();
         const auto& list = g.list();
         const auto& h = g.h();

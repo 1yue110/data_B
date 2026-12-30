@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <initializer_list>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -107,6 +108,30 @@ void testGraphConstruction() {
     check(duplicates.edgeCount() == 3, "duplicate edges are kept in list");
     check(duplicates.list() == std::vector<int>({1, 1, 1}), "duplicate edge layout");
     check(duplicates.h() == std::vector<int>({0, 3, 3}), "duplicate edge h");
+
+    bool threw = false;
+    try {
+        (void)makeGraph(-1, {});
+    } catch (const std::invalid_argument&) {
+        threw = true;
+    }
+    check(threw, "negative vertex count rejected by FromEdge");
+
+    threw = false;
+    try {
+        (void)makeGraph(3, {{3, 0}});
+    } catch (const std::invalid_argument&) {
+        threw = true;
+    }
+    check(threw, "FromEdge rejects out-of-range source vertex");
+
+    threw = false;
+    try {
+        (void)makeGraph(3, {{0, 3}});
+    } catch (const std::invalid_argument&) {
+        threw = true;
+    }
+    check(threw, "FromEdge rejects out-of-range target vertex");
 }
 
 void testBasicTopoSort() {
@@ -255,6 +280,16 @@ void testAllTopologicalOrders() {
     const Topo::TopoAllResult one = Topo::TopoSortAll(edgeless, 1);
     check(one.success && one.truncated && one.orders.size() == 1,
           "limit 1 marks truncated when more orders exist");
+
+    // 回归：46340 个无边顶点时，原递归回溯会把调用栈耗尽；迭代版应正常返回前 100 种。
+    const auto deep = makeGraph(46340, {});
+    const Topo::TopoAllResult deepResult = Topo::TopoSortAll(deep, 100);
+    check(deepResult.success && deepResult.truncated && deepResult.orders.size() == 100,
+          "46340-vertex edgeless graph does not overflow the stack");
+    check(deepResult.orders.size() == 100 &&
+          deepResult.orders[0].size() == 46340 &&
+          validOrder(deep, deepResult.orders[0]),
+          "deep graph first enumerated order is valid");
 }
 
 void testValidateOrder() {
